@@ -1,0 +1,16 @@
+{
+  "project_name": "Chromatic Number of G(n,p)",
+  "created": "2026-03-23",
+  "active_phase": 2,
+  "status": "phase-1-complete",
+  "phases": [
+    { "id": 1, "name": "Literature Survey", "status": "complete" },
+    { "id": 2, "name": "Problem Specification", "status": "active" },
+    { "id": 3, "name": "Preliminary Results", "status": "pending" },
+    { "id": 4, "name": "Main Results", "status": "pending" },
+    { "id": 5, "name": "Verification", "status": "pending" },
+    { "id": 6, "name": "Paper Writing", "status": "pending" }
+  ],
+  "research_mode": "balanced",
+  "model_profile": "deep-theory"
+}

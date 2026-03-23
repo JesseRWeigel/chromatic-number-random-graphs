@@ -1,0 +1,13 @@
+{
+  "project": {
+    "name": "Chromatic Number of G(n,p)",
+    "domain": "combinatorics",
+    "subdomain": "probabilistic-combinatorics",
+    "created": "2026-03-23"
+  },
+  "model_profile": "deep-theory",
+  "research_mode": "balanced",
+  "autonomy": "supervised",
+  "phases": 6,
+  "conventions": {}
+}
