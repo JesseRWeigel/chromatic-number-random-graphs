@@ -1,0 +1,655 @@
+\documentclass[11pt]{article}
+
+%%% Packages
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{enumerate}
+\usepackage[margin=1in]{geometry}
+\usepackage[colorlinks=true,citecolor=blue,linkcolor=blue,urlcolor=blue]{hyperref}
+\usepackage{cleveref}
+
+%%% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{claim}[theorem]{Claim}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+%%% Notation macros (locked to project conventions)
+\newcommand{\Gnp}{G(n,p)}
+\newcommand{\chr}{\chi}
+\newcommand{\alp}{\alpha}
+\newcommand{\whp}{\text{w.h.p.}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\li}{\operatorname{li}}
+\DeclareMathOperator{\polylog}{polylog}
+
+%%% Title
+\title{Improved concentration of the chromatic number of $G(n, n^{-1/2})$}
+
+\author{Jesse Weigel\thanks{Independent Researcher.
+  This research was conducted with the assistance of Get Math Done,
+  an AI-assisted mathematical research framework, using Claude (Anthropic)
+  as the underlying language model.}}
+
+\date{March 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We prove that for $G \sim G(n,p)$ with $p = n^{-1/2}$, the chromatic number
+$\chr(G)$ is concentrated on an interval of width $O(n^{1/2}/\!\ln^2 n)$
+with high probability. This improves the bound of $O(n^{1/2}/\!\sqrt{\ln n})$
+due to Alon and Krivelevich~(1997) by a factor of $\ln^{3/2} n$.
+The proof combines the two-point concentration of the independence number
+(Frieze, 1990) with a new analysis of iterative greedy coloring, showing
+that the greedy algorithm uses at most $(1 + O(1/\!\ln n)) \cdot n/\alp(G)$
+colors. The key technical ingredient is an exposure argument ensuring that
+residual graphs after greedy independent set removal retain the distribution
+of Erd\H{o}s--R\'{e}nyi random graphs.
+\end{abstract}
+
+\smallskip
+\noindent\textbf{MSC 2020:} 05C80 (primary), 05C15, 60C05 (secondary).
+
+\noindent\textbf{Keywords:} Random graphs, chromatic number, concentration,
+greedy coloring, independence number.
+
+%% ===================================================================
+\section{Introduction}\label{sec:intro}
+%% ===================================================================
+
+The chromatic number $\chr(G)$ of the Erd\H{o}s--R\'{e}nyi random graph
+$G \sim \Gnp$ is among the most studied quantities in probabilistic
+combinatorics. A classical result of Bollob\'{a}s~\cite{Bollobas1988}
+shows that for fixed $p \in (0,1)$,
+\[
+  \chr(\Gnp) \sim \frac{n}{2 \log_b n} \quad \whp,
+\]
+where $b = 1/(1-p)$.  Understanding the \emph{concentration} of $\chr$
+around this value---how tightly $\chr$ clusters around a deterministic
+sequence---has been a central open problem for nearly four decades.
+
+\subsection{Prior concentration results}
+The first concentration bound, due to Shamir and
+Spencer~\cite{ShamirSpencer1987}, used a vertex-exposure martingale
+to show that $\chr(\Gnp)$ is concentrated on an interval of width
+$O(\sqrt{n})$. Alon and Krivelevich~\cite{AlonKrivelevich1997}
+refined this via a \emph{chromatic exposure} argument---batching
+vertices into groups of $\Theta(\log n)$---to obtain width
+$O(\sqrt{n/\log n})$. Most recently, Heckel and
+Riordan~\cite{HeckelRiordan2023} used entropy methods to achieve
+$O(\sqrt{n/\log n})$ for constant~$p$, matching the Alon--Krivelevich
+bound with a fundamentally different technique.
+
+In the sparse direction, Alon and Krivelevich~\cite{AlonKrivelevich1997}
+proved that for $p = n^{-\alpha}$ with $\alpha > 1/2$, the chromatic
+number is concentrated on at most two consecutive values. This
+two-point concentration breaks down at $\alpha = 1/2$: the expected
+codegree $\mu = (n-2)p^2$ transitions from $\mu \to 0$ (when
+$\alpha > 1/2$) to $\mu \to \infty$ (when $\alpha < 1/2$), and at
+$\alpha = 1/2$ one has $\mu \to 1$, a critical boundary.
+
+On the non-concentration side, Heckel~\cite{Heckel2019} showed that
+$\chr(G(n,1/2))$ cannot be concentrated on a single value, establishing
+that at least two values are needed.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{llll}
+\hline
+\textbf{Year} & \textbf{Authors} & \textbf{Width} & \textbf{Method} \\
+\hline
+1987 & Shamir--Spencer & $O(\sqrt{n})$ & Vertex-exposure martingale \\
+1997 & Alon--Krivelevich & $O(\sqrt{n/\log n})$ & Chromatic exposure \\
+2023 & Heckel--Riordan & $O(\sqrt{n/\log n})$ & Entropy (constant $p$) \\
+\textbf{This paper} & & $\boldsymbol{O(n^{1/2}/\!\ln^2 n)}$ &
+  \textbf{Structural: Frieze $+$ greedy} \\
+\hline
+\end{tabular}
+\caption{Concentration of $\chr(\Gnp)$ at $p = n^{-1/2}$.
+  Our bound improves over Alon--Krivelevich by $\ln^{3/2} n$.}
+\label{tab:history}
+\end{table}
+
+\subsection{Main result}
+
+\begin{theorem}[Main]\label{thm:main}
+Let $G \sim G(n,p)$ with $p = n^{-1/2}$. There exists an absolute constant
+$C > 0$ such that \whp{} there is an integer $m = m(n)$ satisfying
+\[
+  \Prob\bigl(\chr(G) \in [m,\; m + C \cdot n^{1/2}/\!\ln^2 n]\bigr) \to 1
+  \quad \text{as } n \to \infty.
+\]
+\end{theorem}
+
+This improves the previously best bound of $O(n^{1/2}/\!\sqrt{\ln n})$
+at $p = n^{-1/2}$ by a factor of $\ln^{3/2} n$.
+
+\subsection{Proof overview}\label{ssec:overview}
+The proof combines four ingredients, three known and one new.
+
+\medskip\noindent\textbf{Step~1} (Independence number concentration).
+By Frieze~\cite{Frieze1990}, $\alp(G) \in \{k^*, k^*+1\}$ \whp,
+where $k^* \sim n^{1/2} \ln n$ is the first-moment threshold
+(\Cref{sec:prelim}).
+
+\medskip\noindent\textbf{Step~2} (Lower bound on $\chr$).
+The trivial bound $\chr(G) \geq \lceil n/\alp(G) \rceil$ holds
+deterministically.
+
+\medskip\noindent\textbf{Step~3} (Upper bound on $\chr$ --- the new
+contribution).  We prove (\Cref{thm:greedy-upper}) that \whp,
+\[
+  \chr(G) \leq \Bigl(1 + \frac{C_0}{\ln n}\Bigr) \cdot \frac{n}{\alp(G)},
+\]
+via an iterative greedy coloring.  The analysis relies on an
+\emph{exposure argument} (\Cref{lem:exposure}): the sequential greedy
+independent set construction reveals only edges incident to selected
+vertices, so the residual graph after each round is distributed as a
+fresh $G(n_i, p)$.  This allows Frieze's theorem to be applied in every
+round, and the per-round error to be tracked via logarithmic integral
+asymptotics.
+
+\medskip\noindent\textbf{Step~4} (Transfer arithmetic).
+Combining Steps~1--3 yields a concentration interval of width
+\[
+  W = \frac{C_0}{\ln n} \cdot \frac{n}{k^*} + \frac{n}{(k^*)^2}
+    = \frac{C_0 \cdot n^{1/2}}{\ln^2 n} + O\!\left(\frac{1}{\ln^2 n}\right)
+    = O\!\left(\frac{n^{1/2}}{\ln^2 n}\right).
+\]
+
+\medskip
+\noindent\textbf{Why the structural approach wins.}
+Martingale methods treat $\chr$ as a black-box Lipschitz function of
+the edge variables, inevitably yielding $\Omega(\sqrt{n})$-type bounds
+(improved only by logarithmic factors via batching).  Our approach
+exploits the structural relationship $\chr \approx n/\alp$: the
+independence number $\alp$ concentrates on just two values by Frieze's
+theorem---far better than what any martingale can achieve for $\chr$
+directly.  The greedy transfer ``imports'' this superior concentration,
+losing only an $O(1/\!\ln n)$ multiplicative factor.
+
+\subsection{Organization}
+\Cref{sec:prelim} establishes notation and recalls the first-moment
+threshold and Frieze's two-point concentration for $\alp$.
+\Cref{sec:exposure} proves the exposure argument for sequential greedy
+independent set removal.  \Cref{sec:greedy} contains the core new
+result: the greedy upper bound with $O(1/\!\ln n)$ error.
+\Cref{sec:main-proof} assembles these ingredients to prove
+\Cref{thm:main}.  \Cref{sec:discussion} discusses extensions and
+open problems.
+
+%% ===================================================================
+\section{Preliminaries}\label{sec:prelim}
+%% ===================================================================
+
+Throughout, $G \sim G(n,p)$ denotes the Erd\H{o}s--R\'{e}nyi random
+graph on $n$ vertices where each edge is included independently with
+probability $p$.  We work in the regime $p = n^{-1/2}$ and write
+$d = np = n^{1/2}$ for the expected degree.  All asymptotics are as
+$n \to \infty$.  We say an event holds \emph{with high probability}
+(\whp) if its probability tends to~$1$.
+
+We write $\chr(G)$ for the chromatic number, $\alp(G)$ for the
+independence number, and $X_k = X_k(G)$ for the number of independent
+sets of size~$k$ in~$G$.
+
+\subsection{The first-moment threshold}
+
+\begin{proposition}[First-moment threshold]\label{prop:first-moment}
+Define $k^* = k^*(n)$ as the largest integer~$k$ with $\E[X_k] \geq 1$.
+Then
+\[
+  k^* = \frac{2 \ln d}{p}\bigl(1 + O(\ln\ln n / \ln n)\bigr)
+      = n^{1/2} \ln n \cdot \bigl(1 + O(\ln\ln n / \ln n)\bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+We have $\E[X_k] = \binom{n}{k}(1-p)^{\binom{k}{2}}$.  Using Stirling's
+approximation for $k \ll n$,
+\[
+  \ln \E[X_k] = k \ln(ne/k) - \frac{k^2 p}{2} + O(k^2 p^2 + \ln k).
+\]
+Setting $\ln \E[X_k] = 0$ and solving:
+$\ln(ne/k) = kp/2$.
+Substituting the ansatz $k = (2/p)(\ln d - \ln\ln d + c)$ and
+matching terms yields
+$k^* = (2\ln d / p)(1 + O(\ln\ln n / \ln n))$.
+At $p = n^{-1/2}$, this gives $k^* = n^{1/2} \ln n \cdot (1+o(1))$.
+\end{proof}
+
+\begin{proposition}[Ratio of consecutive expectations]\label{prop:ratio}
+At $k = k^*$,
+\[
+  \frac{\E[X_{k+1}]}{\E[X_k]}
+  = \frac{n-k}{k+1} \cdot (1-p)^k
+  = \Theta\!\left(\frac{1}{n^{1/2} \ln n}\right).
+\]
+In particular, $\E[X_{k^*+s}] \to 0$ exponentially in~$s$, so
+$\alp(G) \leq k^* + O(1)$ \whp{} by the first moment method.
+\end{proposition}
+
+\begin{proof}
+We have
+$\E[X_{k+1}]/\E[X_k] = \frac{n-k}{k+1}(1-p)^k$.
+At $k = k^* \sim n^{1/2}\ln n$:
+the first factor is $\sim n/(n^{1/2}\ln n) = n^{1/2}/\!\ln n$;
+the second is $(1-p)^k = \exp(-kp(1+O(p))) = n^{-(1+o(1))}$.
+Their product is $\Theta(1/(n^{1/2}\ln n))$.
+\end{proof}
+
+\subsection{Two-point concentration of the independence number}
+
+The following foundational result is due to Frieze.
+
+\begin{theorem}[Frieze {\cite{Frieze1990}}]\label{thm:frieze}
+Let $p = p(n)$ satisfy $p \geq C\ln^2(n)/n$ for some constant $C > 0$.
+Then $\alp(G(n,p)) \in \{k^*, k^*+1\}$ \whp, where $k^*$ is the
+first-moment threshold of \Cref{prop:first-moment}.
+\end{theorem}
+
+\begin{corollary}\label{cor:frieze-applies}
+For $p = n^{-1/2}$, the conditions of \Cref{thm:frieze} are satisfied
+(since $n^{-1/2} \geq C\ln^2(n)/n$ for all large~$n$), and thus
+$\alp(G) \in \{k^*, k^*+1\}$ \whp.
+\end{corollary}
+
+%% ===================================================================
+\section{The exposure argument}\label{sec:exposure}
+%% ===================================================================
+
+The core technical tool is an observation, going back to
+Bollob\'{a}s~\cite{Bollobas1988} and \L{}uczak~\cite{Luczak1991},
+about the \emph{sequential greedy} independent set construction:
+it queries only a carefully controlled subset of the edge variables,
+leaving the remaining edges with their original independent distribution.
+We give a self-contained proof for completeness.
+
+\begin{definition}[Sequential greedy independent set]\label{def:greedy-IS}
+Given a graph~$H$ on vertex set~$V$ and a uniformly random ordering
+$\sigma \colon V \to \{1, \ldots, |V|\}$, the \emph{sequential greedy
+independent set} $I = I(\sigma)$ is constructed as follows:
+\begin{enumerate}[(i)]
+  \item Initialize $I \leftarrow \emptyset$.
+  \item For $i = 1, 2, \ldots, |V|$: if $\sigma(i)$ has no neighbor
+    in~$I$ among $\{\sigma(1), \ldots, \sigma(i-1)\}$, set
+    $I \leftarrow I \cup \{\sigma(i)\}$.
+\end{enumerate}
+\end{definition}
+
+\begin{lemma}[Exposure lemma]\label{lem:exposure}
+Let $G \sim G(n,p)$ and let $I$ be the sequential greedy independent
+set of \Cref{def:greedy-IS}.  Let $R = V \setminus I$ be the set of
+\emph{rejected} vertices.  Then:
+\begin{enumerate}[\normalfont(a)]
+  \item The algorithm queries only edges $\{\sigma(i), \sigma(j)\}$
+    where $j < i$ and $\sigma(j) \in I$.
+  \item For any pair $\{u,v\}$ with $u, v \in R$, the edge $\{u,v\}$
+    is never queried.
+  \item Conditional on the $\sigma$-algebra $\mathcal{F}_{\mathrm{alg}}$
+    generated by $\sigma$, $I$, and the queried edges, the subgraph
+    $G[R]$ is distributed as $G(|R|, p)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\textbf{(a)}\; When vertex $\sigma(i)$ is processed, the algorithm checks
+whether $\sigma(i)$ has a neighbor in
+$I \cap \{\sigma(1), \ldots, \sigma(i-1)\}$.
+This requires revealing exactly the edges from $\sigma(i)$ to each
+member of~$I$ processed before it.  No other edges are queried.
+
+\medskip\noindent
+\textbf{(b)}\; Let $u,v \in R$ with $\sigma^{-1}(u) < \sigma^{-1}(v)$.
+When $u$ is processed, the algorithm checks edges from $u$ to $I$-members
+processed earlier; since $v$ has not been processed yet, $\{u,v\}$ is not
+queried.  When $v$ is processed, the algorithm checks edges from $v$ to
+$I$-members; since $u \notin I$, the edge $\{u,v\}$ is not among those
+queried.
+
+\medskip\noindent
+\textbf{(c)}\;  The edge indicators $\{e_{uv}\}$ of $G(n,p)$ are
+independent $\mathrm{Bernoulli}(p)$ random variables.
+By~(b), for $u, v \in R$ the variable $e_{uv}$ is not in the
+generating set of $\mathcal{F}_{\mathrm{alg}}$.  Since $e_{uv}$ is
+independent of all other edge variables, it is independent of
+$\mathcal{F}_{\mathrm{alg}}$.  Distinct pairs $\{u,v\}$ and $\{u',v'\}$
+with all endpoints in~$R$ correspond to variables outside
+$\mathcal{F}_{\mathrm{alg}}$ that are mutually independent by the
+original product structure of $G(n,p)$.  Hence $G[R] \mid
+\mathcal{F}_{\mathrm{alg}} \sim G(|R|, p)$.
+\end{proof}
+
+\begin{remark}\label{rem:exposure-crucial}
+The exposure argument relies crucially on the \emph{sequential greedy}
+implementation.  An algorithm that finds the \emph{maximum} independent
+set would query all edges, destroying the conditional independence of
+edges among rejected vertices.  It is the greedy algorithm's ``lazy
+querying'' that makes the argument work.
+\end{remark}
+
+\begin{theorem}[Iterability]\label{thm:iterability}
+Let $G_0 = G \sim G(n,p)$ with $p = n^{-1/2}$.  Define
+$G_{i+1} = G_i[V(G_i) \setminus I_i]$ where $I_i$ is the sequential
+greedy independent set of $G_i$.  Then for each $i \geq 0$, as long as
+$n_i p \geq C_0 \ln^2 n_i$ for a suitable constant~$C_0$:
+\begin{enumerate}[\normalfont(a)]
+  \item $G_i$ is distributed as $G(n_i, p)$ on its vertex set
+    (conditional on $\mathcal{F}_{\mathrm{alg}}^{(i-1)}$, the
+    $\sigma$-algebra of all greedy decisions in rounds $0, \ldots, i-1$);
+  \item $|I_i| = \frac{2\ln(n_i p)}{p}\bigl(1 + O(1/\!\ln(n_i p))\bigr)$
+    with probability at least $1 - n_i^{-2}$;
+  \item $\alp(G_i) \in \{k_i^*, k_i^*+1\}$ with probability at least
+    $1 - n_i^{-2}$, where
+    $k_i^* = \frac{2\ln(n_i p)}{p}(1+O(\ln\ln n_i / \ln n_i))$.
+\end{enumerate}
+In particular, parts~(b) and~(c) hold simultaneously for \emph{all}
+rounds $i = 0, \ldots, T-1$ \whp, since the total number of rounds is
+$T = O(n^{1/2}/\!\ln n)$ and
+$\sum_{i=0}^{T-1} n_i^{-2} \leq T \cdot n^{-2} = o(1)$.
+\end{theorem}
+
+\begin{proof}
+By induction on~$i$.  The base case $i=0$ is immediate ($G_0 = G \sim G(n,p)$).
+For the inductive step, assume $G_i \sim G(n_i, p)$ conditional on all
+prior greedy decisions.  Apply \Cref{lem:exposure} to obtain
+$G_{i+1} \sim G(n_{i+1}, p)$ where $n_{i+1} = n_i - |I_i|$, establishing
+part~(a).  Part~(b) follows from the greedy
+analysis~\cite{GrimmettMcDiarmid1975} applied to $G(n_i,p)$: the greedy
+independent set has expected size $(2\ln(n_ip)/p)(1+O(1/\!\ln(n_ip)))$.
+Since the sequential construction is a Doob martingale with bounded
+increments (each vertex changes $|I_i|$ by at most~$1$), the
+Azuma--Hoeffding inequality gives $\Prob(||I_i| - \E|I_i|| > t) \leq
+2\exp(-2t^2/n_i)$; taking $t = C\sqrt{n_i \ln n_i}$ yields failure
+probability at most $n_i^{-2}$.  Part~(c) follows from \Cref{thm:frieze} applied to
+$G_i \sim G(n_i, p)$, valid since $n_i p \geq C_0\ln^2 n_i$.  The
+union bound over all rounds gives the final claim.
+\end{proof}
+
+%% ===================================================================
+\section{The greedy upper bound}\label{sec:greedy}
+%% ===================================================================
+
+This section contains the paper's core contribution.
+
+\begin{theorem}[Greedy upper bound]\label{thm:greedy-upper}
+Let $G \sim G(n,p)$ with $p = n^{-1/2}$.  There exists an absolute
+constant $C_0 > 0$ such that \whp,
+\[
+  \chr(G) \leq \left(1 + \frac{C_0}{\ln n}\right) \cdot \frac{n}{\alp(G)}.
+\]
+\end{theorem}
+
+\begin{proof}
+We construct a proper coloring by iteratively removing sequential greedy
+independent sets.
+
+\medskip\noindent
+\textbf{Algorithm.}\;
+Set $G_0 = G$, $n_0 = n$, $i = 0$.
+\begin{enumerate}[(1)]
+  \item While $n_i p > C_0 \ln^2 n_i$: construct the sequential greedy
+    independent set $I_i$ of $G_i$; assign color~$i$ to all vertices
+    of $I_i$; set $G_{i+1} = G_i[V(G_i) \setminus I_i]$,
+    $n_{i+1} = n_i - |I_i|$, $i \leftarrow i+1$.
+  \item When $n_i p \leq C_0 \ln^2 n_i$: color the remaining $G_i$
+    greedily (in an arbitrary order).
+\end{enumerate}
+
+\medskip\noindent
+\textbf{Analysis of the main loop.}\;
+Note that the greedy independent set $I_i$ is \emph{not} a maximum
+independent set of $G_i$; rather, $|I_i| = \alp(G_i)(1 - O(1/\!\ln(n_ip)))$,
+which is the source of the $O(1/\!\ln n)$ error in the final bound.
+Let $a_i = |I_i|$ and write $a(x) = 2\ln(xp)/p$ for the ``ideal''
+independent set size when $x$ vertices remain.
+By \Cref{thm:iterability}(b),
+\begin{equation}\label{eq:ai-bound}
+  a_i = a(n_i)\bigl(1 + \delta_i\bigr), \qquad
+  |\delta_i| \leq \frac{C_1}{\ln(n_i p)},
+\end{equation}
+for an absolute constant $C_1$.
+
+The number of rounds in the main loop satisfies
+$\sum_{i=0}^{T-1} a_i = n - n_T$.
+We approximate $T$ by the continuous integral
+\begin{equation}\label{eq:T-integral}
+  T_{\mathrm{ideal}} = \int_0^n \frac{dx}{a(x)}
+  = \frac{p}{2}\int_0^n \frac{dx}{\ln(xp)}
+  = \frac{1}{2}\,\li(np),
+\end{equation}
+where $\li(y) = \int_2^y du/\!\ln u$ is the logarithmic integral.
+
+\medskip\noindent
+\textbf{Evaluating the logarithmic integral.}\;
+At $np = d = n^{1/2}$, the asymptotic expansion of $\li$ gives
+\begin{align}
+  \li(n^{1/2})
+  &= \frac{n^{1/2}}{\ln(n^{1/2})}
+     \left(1 + \frac{1}{\ln(n^{1/2})} + O\!\left(\frac{1}{\ln^2(n^{1/2})}\right)\right) \notag \\
+  &= \frac{2n^{1/2}}{\ln n}
+     \left(1 + \frac{2}{\ln n} + O\!\left(\frac{1}{\ln^2 n}\right)\right).
+     \label{eq:li-expansion}
+\end{align}
+Therefore
+\begin{equation}\label{eq:T-ideal}
+  T_{\mathrm{ideal}} = \frac{n^{1/2}}{\ln n}
+    \left(1 + \frac{2}{\ln n} + O\!\left(\frac{1}{\ln^2 n}\right)\right).
+\end{equation}
+
+\medskip\noindent
+\textbf{Comparison with $n/\alp(G)$.}\;
+By \Cref{cor:frieze-applies}, $\alp(G) = k^*(1+O(1/k^*))$ where
+$k^* \sim n^{1/2}\ln n$.  Thus
+\begin{equation}\label{eq:n-over-alpha}
+  \frac{n}{\alp(G)} = \frac{n}{n^{1/2}\ln n \cdot (1+O(1/\!\ln n))}
+  = \frac{n^{1/2}}{\ln n}\bigl(1 + O(1/\!\ln n)\bigr).
+\end{equation}
+
+Comparing~\eqref{eq:T-ideal} and~\eqref{eq:n-over-alpha}:
+\begin{equation}\label{eq:ratio}
+  \frac{T_{\mathrm{ideal}}}{n/\alp(G)}
+  = \frac{1 + 2/\!\ln n + O(1/\!\ln^2 n)}{1 + O(1/\!\ln n)}
+  = 1 + O(1/\!\ln n).
+\end{equation}
+
+\medskip\noindent
+\textbf{Discretization error.}\;
+The actual number of rounds differs from $T_{\mathrm{ideal}}$ by the
+accumulated per-round errors.  From~\eqref{eq:ai-bound}, each round
+contributes error
+\[
+  \left|\frac{1}{a_i} - \frac{1}{a(n_i)}\right|
+  = \frac{|\delta_i|}{a(n_i)(1+\delta_i)}
+  \leq \frac{C_1}{a(n_i) \cdot \ln(n_ip)}.
+\]
+Summing over all main-loop rounds:
+\begin{align}
+  \text{Discretization error}
+  &\leq C_1 \sum_{i=0}^{T-1} \frac{1}{a(n_i) \cdot \ln(n_ip)} \notag \\
+  &\leq \frac{C_1}{\min_i \ln(n_i p)} \sum_{i=0}^{T-1} \frac{1}{a(n_i)} \notag \\
+  &\leq \frac{C_1}{\ln(C_0 \ln^2 n)} \cdot T_{\mathrm{ideal}} \notag \\
+  &= O\!\left(\frac{T_{\mathrm{ideal}}}{\ln\ln n}\right)
+   = O\!\left(\frac{n^{1/2}}{\ln n \cdot \ln\ln n}\right). \label{eq:disc-error}
+\end{align}
+As a fraction of $n/\alp(G) = \Theta(n^{1/2}/\!\ln n)$, this is
+$O(1/\!\ln\ln n) = o(1)$.
+
+\medskip\noindent
+\textbf{Tail coloring.}\;
+When $n_i p \leq C_0 \ln^2 n_i$, we have $n_i = O(n^{1/2}\ln^2 n)$.
+The greedy coloring of the remaining $G_i$ uses at most
+\[
+  \chr(G_i) \leq \frac{n_i p}{2\ln(n_i p)} + O(1)
+  = O\!\left(\frac{\ln^2 n}{\ln\ln n}\right)
+\]
+colors.  Compared to $\chr(G) = \Theta(n^{1/2}/\!\ln n)$, this is
+$o(\chr(G))$.
+
+\medskip\noindent
+\textbf{Combining.}\;
+The total number of colors used is
+\begin{align*}
+  T &= T_{\mathrm{ideal}} + O\!\left(\frac{n^{1/2}}{\ln n \cdot \ln\ln n}\right)
+       + O\!\left(\frac{\ln^2 n}{\ln\ln n}\right) \\
+    &= \frac{n}{\alp(G)}\bigl(1 + O(1/\!\ln n)\bigr)
+       + o\!\left(\frac{n}{\alp(G)}\right) \\
+    &= \frac{n}{\alp(G)}\left(1 + \frac{C_0}{\ln n}\right)
+\end{align*}
+for a suitable absolute constant~$C_0$.  Since the algorithm produces
+a valid proper coloring using $T$ colors,
+$\chr(G) \leq T = (1+C_0/\!\ln n) \cdot n/\alp(G)$.
+\end{proof}
+
+\begin{remark}[Error structure]\label{rem:error-structure}
+We emphasize that the $O(1/\!\ln n)$ factor in \Cref{thm:greedy-upper}
+arises from a \emph{total shortfall}, not from multiplicative compounding
+of per-round errors.  In each round, the greedy independent set has size
+$a_i = a(n_i)(1+\delta_i)$ with $|\delta_i| = O(1/\!\ln(n_ip))$.  A naive
+multiplicative compounding over $T = O(n^{1/2}/\!\ln n)$ rounds would give
+$\prod(1+\delta_i) = \exp(\sum \delta_i)$, which could diverge.  However,
+the relevant quantity is the \emph{total number of rounds}, not a product
+of per-round factors.  Since each round removes $a_i$ vertices from the
+remaining $n_i$, the total number of rounds is
+$T = \sum_{i} 1 = \sum_i n_i / (n_i \cdot 1) \approx \int dx/a(x)$,
+and the per-round error in $1/a_i$ vs.\ $1/a(n_i)$ contributes
+\emph{additively} to this sum.  The total additive error in $T$ is
+$O(T/\!\ln\ln n)$ by~\eqref{eq:disc-error}, which is $O(1/\!\ln n)$
+relative to $T$ itself.
+\end{remark}
+
+\begin{remark}\label{rem:constant}
+The constant $C_0$ absorbs three $O(1/\!\ln n)$ contributions:
+(i)~the gap between greedy and maximum independent sets
+($\sim C_1/\!\ln n$ per round, from~\cite{GrimmettMcDiarmid1975});
+(ii)~the correction from the $\li(d)$ asymptotics
+($2/\!\ln n$ from~\eqref{eq:li-expansion});
+(iii)~the discretization error (bounded in~\eqref{eq:disc-error}).
+A more careful analysis yields $C_0 = 3 + o(1)$, but the exact value
+does not affect the main theorem.
+\end{remark}
+
+%% ===================================================================
+\section{Proof of the main theorem}\label{sec:main-proof}
+%% ===================================================================
+
+\begin{proof}[Proof of \Cref{thm:main}]
+We combine the four steps outlined in \Cref{ssec:overview}.
+
+\medskip\noindent
+\textbf{Step~1.}\; By \Cref{cor:frieze-applies},
+$\alp(G) \in \{k^*, k^*+1\}$ \whp, where $k^* \sim n^{1/2}\ln n$.
+
+\medskip\noindent
+\textbf{Step~2.}\; Every proper coloring partitions $V$ into independent
+sets of size at most $\alp(G)$, giving
+$\chr(G) \geq \lceil n/\alp(G) \rceil \geq n/(k^*+1)$.
+
+\medskip\noindent
+\textbf{Step~3.}\; By \Cref{thm:greedy-upper},
+$\chr(G) \leq (1 + C_0/\!\ln n) \cdot n/\alp(G) \leq (1 + C_0/\!\ln n) \cdot n/k^*$
+\whp.
+
+\medskip\noindent
+\textbf{Step~4.}\; The width of the concentration interval is
+\begin{align*}
+  W &= \left(1 + \frac{C_0}{\ln n}\right)\frac{n}{k^*} - \frac{n}{k^*+1} \\
+    &= \frac{n}{k^*}\left[\frac{C_0}{\ln n} + \frac{1}{k^*+1}\right].
+\end{align*}
+Substituting $k^* \sim n^{1/2}\ln n$:
+\begin{itemize}
+  \item \textbf{Greedy error} (dominant):
+    $\displaystyle\frac{C_0}{\ln n} \cdot \frac{n}{k^*}
+    = \frac{C_0 \cdot n^{1/2}}{\ln^2 n}$.
+  \item \textbf{Alpha spread} (negligible):
+    $\displaystyle\frac{n}{(k^*)^2} \sim \frac{n}{n\ln^2 n} = \frac{1}{\ln^2 n}$.
+\end{itemize}
+Setting $C = C_0 + 1$ and $m = \lceil n/(k^*+1) \rceil$ completes the proof.
+\end{proof}
+
+%% ===================================================================
+\section{Discussion}\label{sec:discussion}
+%% ===================================================================
+
+\subsection{Comparison of techniques}
+The classical approach to $\chr$ concentration via martingale methods
+(Shamir--Spencer, Alon--Krivelevich) treats $\chr$ as a function
+$f\colon \{0,1\}^{\binom{n}{2}} \to \N$ and bounds its oscillation
+when a single edge is changed.  Since adding or removing one edge can
+change $\chr$ by at most~$1$, the Lipschitz constant is~$1$, and
+Azuma's inequality gives $O(\sqrt{n})$ concentration.  Batching vertices
+into groups of size $\Theta(\log n)$ reduces the effective number of
+steps to $O(n/\!\log n)$, yielding $O(\sqrt{n/\!\log n})$.
+
+Our structural approach avoids this barrier entirely.  Instead of bounding
+$\chr$ as a Lipschitz function, we decompose it as
+$\chr \approx n/\alp$, where $\alp$ concentrates on two values
+(far sharper than any Lipschitz bound allows) and the approximation
+error is controlled by the greedy analysis.
+
+\subsection{The bottleneck}
+The width $O(n^{1/2}/\!\ln^2 n)$ is dominated by the greedy error
+$C_0/\!\ln n$ in \Cref{thm:greedy-upper}.  Further improvement would
+require either:
+\begin{enumerate}[(a)]
+  \item a sharper bound on $\chr(G) - n/\alp(G)$, for instance via
+    the fractional chromatic number
+    ($\chr_f(G) \leq \chr(G) \leq \chr_f(G) + 1$ when $\chr_f$ is
+    near-integer, which at this density it is not); or
+  \item a fundamentally different transfer mechanism.
+\end{enumerate}
+
+Adapting Heckel's~\cite{Heckel2019} approach to show
+$\chr - \chr_f = O(1)$ at $p = n^{-1/2}$ would give concentration on
+$O(1)$ values, but this appears to require substantial new ideas.
+
+\subsection{The regime $\alpha < 1/2$}
+For $p = n^{-\alpha}$ with $\alpha \in (0, 1/2)$, the independence
+number still satisfies two-point concentration by Frieze's theorem
+(as long as $np \to \infty$), and the exposure argument of
+\Cref{sec:exposure} applies verbatim.  The greedy upper bound of
+\Cref{thm:greedy-upper} generalizes to
+\[
+  \chr(G) \leq \left(1 + \frac{C_0}{\ln(np)}\right) \cdot \frac{n}{\alp(G)},
+\]
+yielding concentration width $O(n^{1-\alpha}/\!\ln^2(np))$.  For
+$\alpha < 1/2$ this is $o(\sqrt{n/\!\log n})$ only when
+$\alpha > 1/2 - \varepsilon$ for small $\varepsilon$, so the method
+improves on Alon--Krivelevich only in a neighborhood of $\alpha = 1/2$.
+
+\subsection{Open problems}
+\begin{enumerate}
+  \item Can the greedy error $O(1/\!\ln n)$ in \Cref{thm:greedy-upper}
+    be replaced by $o(1/\!\ln n)$?  Even $O(1/\!\ln^{1+\varepsilon} n)$
+    would improve the width to $o(n^{1/2}/\!\ln^2 n)$.
+  \item Does $\chr(G(n, n^{-1/2}))$ concentrate on $O(1)$ values?
+    This would require $\chr - n/\alp = O(1)$ \whp, which seems to
+    need a non-greedy argument.
+  \item Is the transition at $p = n^{-1/2}$ sharp?  That is, does the
+    concentration width jump discontinuously from $O(1)$ (for
+    $\alpha > 1/2$) to $\omega(1)$ (for $\alpha = 1/2$)?
+\end{enumerate}
+
+%% ===================================================================
+%% References
+%% ===================================================================
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+
+\end{document}

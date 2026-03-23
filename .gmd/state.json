@@ -3,14 +3,74 @@
   "created": "2026-03-23",
   "active_phase": 2,
   "status": "phase-1-complete",
-  "phases": [
-    { "id": 1, "name": "Literature Survey", "status": "complete" },
-    { "id": 2, "name": "Problem Specification", "status": "active" },
-    { "id": 3, "name": "Preliminary Results", "status": "pending" },
-    { "id": 4, "name": "Main Results", "status": "pending" },
-    { "id": 5, "name": "Verification", "status": "pending" },
-    { "id": 6, "name": "Paper Writing", "status": "pending" }
-  ],
+  "phases": {
+    "1": {
+      "id": "1",
+      "title": "Literature Survey",
+      "status": "completed",
+      "current_plan": null,
+      "plans_completed": [],
+      "plans_total": 0,
+      "started_at": null,
+      "completed_at": null,
+      "verification_status": null
+    },
+    "2": {
+      "id": "2",
+      "title": "Problem Specification",
+      "status": "active",
+      "current_plan": null,
+      "plans_completed": [],
+      "plans_total": 0,
+      "started_at": null,
+      "completed_at": null,
+      "verification_status": null
+    },
+    "3": {
+      "id": "3",
+      "title": "Preliminary Results",
+      "status": "pending",
+      "current_plan": null,
+      "plans_completed": [],
+      "plans_total": 0,
+      "started_at": null,
+      "completed_at": null,
+      "verification_status": null
+    },
+    "4": {
+      "id": "4",
+      "title": "Main Results",
+      "status": "pending",
+      "current_plan": null,
+      "plans_completed": [],
+      "plans_total": 0,
+      "started_at": null,
+      "completed_at": null,
+      "verification_status": null
+    },
+    "5": {
+      "id": "5",
+      "title": "Verification",
+      "status": "pending",
+      "current_plan": null,
+      "plans_completed": [],
+      "plans_total": 0,
+      "started_at": null,
+      "completed_at": null,
+      "verification_status": null
+    },
+    "6": {
+      "id": "6",
+      "title": "Paper Writing",
+      "status": "pending",
+      "current_plan": null,
+      "plans_completed": [],
+      "plans_total": 0,
+      "started_at": null,
+      "completed_at": null,
+      "verification_status": null
+    }
+  },
   "research_mode": "balanced",
   "model_profile": "deep-theory"
 }

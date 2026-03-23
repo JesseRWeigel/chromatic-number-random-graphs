@@ -1,0 +1,46 @@
+\providecommand{\bysame}{\leavevmode\hbox to3em{\hrulefill}\thinspace}
+\providecommand{\MR}{\relax\ifhmode\unskip\space\fi MR }
+% \MRhref is called by the amsart/book/proc definition of \MR.
+\providecommand{\MRhref}[2]{%
+  \href{http://www.ams.org/mathscinet-getitem?mr=#1}{#2}
+}
+\providecommand{\href}[2]{#2}
+\begin{thebibliography}{1}
+
+\bibitem{AlonKrivelevich1997}
+Noga Alon and Michael Krivelevich, \emph{The concentration of the chromatic
+  number of random graphs}, Combinatorica \textbf{17} (1997), no.~3, 303--313.
+
+\bibitem{Bollobas1988}
+B\'{e}la Bollob\'{a}s, \emph{The chromatic number of random graphs},
+  Combinatorica \textbf{8} (1988), no.~1, 49--55.
+
+\bibitem{Frieze1990}
+Alan~M. Frieze, \emph{On the independence number of random graphs}, Discrete
+  Mathematics \textbf{81} (1990), no.~2, 171--175.
+
+\bibitem{GrimmettMcDiarmid1975}
+Geoffrey~R. Grimmett and Colin J.~H. McDiarmid, \emph{On colouring random
+  graphs}, Mathematical Proceedings of the Cambridge Philosophical Society
+  \textbf{77} (1975), no.~2, 313--324.
+
+\bibitem{Heckel2019}
+Annika Heckel, \emph{Non-concentration of the chromatic number of a random
+  graph}, Journal of the American Mathematical Society \textbf{34} (2021),
+  no.~1, 245--260, First circulated 2019.
+
+\bibitem{HeckelRiordan2023}
+Annika Heckel and Oliver Riordan, \emph{How does the chromatic number of a
+  random graph vary?}, Journal of the London Mathematical Society \textbf{108}
+  (2023), no.~5, 1769--1815.
+
+\bibitem{Luczak1991}
+Tomasz \L{}uczak, \emph{The chromatic number of random graphs}, Combinatorica
+  \textbf{11} (1991), no.~1, 45--54.
+
+\bibitem{ShamirSpencer1987}
+Eli Shamir and Joel Spencer, \emph{Sharp concentration of the chromatic number
+  on random graphs {$G_{n,p}$}}, Combinatorica \textbf{7} (1987), no.~1,
+  121--129.
+
+\end{thebibliography}
